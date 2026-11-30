@@ -18,6 +18,8 @@ import { Circle, Fill, Stroke, Style } from 'ol/style.js'
 
 import TileWMS from 'ol/source/TileWMS.js'
 
+import GeoJSON from 'ol/format/GeoJSON.js'
+
 interface UserLocation {
 	id: string
 	latitude: number
@@ -29,6 +31,38 @@ const mapElement = ref<HTMLDivElement | null>(null)
 
 let map: Map | undefined
 const locationSource = new VectorSource()
+
+
+const wfsSource = new VectorSource({
+	url: 'https://www.wfs.nrw.de/geobasis/wfs_nw_dvg?SERVICE=WFS&VERSION=1.1.0&REQUEST=GetFeature&TYPENAME=dvg:nw_dvg1_krs&SRSNAME=EPSG:3857&OUTPUTFORMAT=application/json',
+	format: new GeoJSON(),
+})
+
+const wfsLayer = new VectorLayer({
+	source: wfsSource,
+	style: new Style({
+		stroke: new Stroke({
+			color: '#f97316',
+			width: 2,
+		}),
+		fill: new Fill({
+			color: 'rgba(249, 115, 22, 0.08)',
+		}),
+	}),
+})
+
+const nasaWmsLayer = new TileLayer({
+	source: new TileWMS({
+		url: 'https://gibs.earthdata.nasa.gov/wms/epsg3857/best/wms.cgi',
+		params: {
+			LAYERS: 'BlueMarble_ShadedRelief',
+			VERSION: '1.3.0',
+			FORMAT: 'image/png',
+			TRANSPARENT: true,
+		},
+	}),
+    opacity: 0.35,
+})
 
 const colors = [
 	'#2563eb',
@@ -75,7 +109,10 @@ onMounted(() => {
 			new TileLayer({
 				source: new OSM(),
 			}),
+            nasaWmsLayer,
+            wfsLayer,
 			locationLayer,
+            
 		],
 		view: new View({
 			center: fromLonLat([10.14, 54.32]),
