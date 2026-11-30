@@ -1,6 +1,7 @@
 
 <script setup lang="ts">
 import { onMounted, onBeforeUnmount, ref } from 'vue'
+
 import MapView from './components/MapView.vue'
 
 interface UserLocation {
@@ -18,10 +19,6 @@ localStorage.setItem('userId', userId)
 const sharingLocation = ref(false)
 const locationStatus = ref('Location sharing is stopped.')
 
-const latitude = ref<number | null>(null)
-const longitude = ref<number | null>(null)
-const accuracy = ref<number | null>(null)
-
 let watchId: number | undefined
 let locationPollingInterval: number | undefined
 
@@ -36,9 +33,6 @@ async function fetchLocations(): Promise<void> {
 		}
 
 		const locations = await response.json() as UserLocation[]
-    console.log('Locations received from backend:', locations)
-    console.log('Number of users:', locations.length)
-    console.log('Users on map:', locations)
 
 		mapView.value?.setLocations(locations)
 	} catch (error) {
@@ -70,8 +64,6 @@ async function sendLocation(
 			throw new Error('Failed to send location')
 		}
 
-		console.log('Location sent to backend')
-
 		await fetchLocations()
 	} catch (error) {
 		console.error('Error sending location:', error)
@@ -101,10 +93,6 @@ function startLocationSharing(): void {
 				currentLatitude,
 				currentLongitude,
 			)
-
-			latitude.value = currentLatitude
-			longitude.value = currentLongitude
-			accuracy.value = position.coords.accuracy
 
 			locationStatus.value = 'Your location is being shared.'
 		},
@@ -148,55 +136,48 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-	<div class="app">
-		<header class="app-header">
-			<h1>Live Location Map</h1>
-			<p>Share your location and see others on the map.</p>
-		</header>
+  <div class="app">
+    <header class="app-header">
+      <h1>Live Location Map</h1>
+      <p>Share your location and see others on the map.</p>
+    </header>
 
-		<main class="app-main">
-			<section class="map-section" aria-labelledby="map-heading">
-				<h2 id="map-heading">Map</h2>
+    <main class="app-main">
+      <section
+        class="map-section"
+        aria-labelledby="map-heading"
+      >
+        <h2 id="map-heading">
+          Map
+        </h2>
 
-				<div class="location-controls">
-					<button
-						v-if="!sharingLocation"
-						type="button"
-						@click="startLocationSharing"
-					>
-						Share my location
-					</button>
+        <div class="location-controls">
+          <button
+            v-if="!sharingLocation"
+            type="button"
+            @click="startLocationSharing"
+          >
+            Share my location
+          </button>
 
-					<button
-						v-else
-						type="button"
-						@click="stopLocationSharing"
-					>
-						Stop sharing
-					</button>
+          <button
+            v-else
+            type="button"
+            @click="stopLocationSharing"
+          >
+            Stop sharing
+          </button>
 
-					<p role="status" aria-live="polite">
-						{{ locationStatus }}
-					</p>
-				</div>
+          <p
+            role="status"
+            aria-live="polite"
+          >
+            {{ locationStatus }}
+          </p>
+        </div>
 
-				<div
-					v-if="latitude !== null && longitude !== null"
-					class="location-info"
-				>
-					<h3>Your current location</h3>
-
-					<p>Latitude: {{ latitude.toFixed(6) }}</p>
-					<p>Longitude: {{ longitude.toFixed(6) }}</p>
-
-					<p v-if="accuracy !== null">
-						Accuracy: approximately
-						{{ Math.round(accuracy) }} metres
-					</p>
-				</div>
-
-				<MapView ref="mapView" />
-			</section>
-		</main>
-	</div>
+        <MapView ref="mapView" />
+      </section>
+    </main>
+  </div>
 </template>

@@ -1,24 +1,19 @@
 
 <script setup lang="ts">
 
-import { onMounted, onBeforeUnmount, ref } from 'vue'
-
-import Map from 'ol/Map.js'
-import View from 'ol/View.js'
+import Feature from 'ol/Feature.js'
+import GeoJSON from 'ol/format/GeoJSON.js'
+import Point from 'ol/geom/Point.js'
 import TileLayer from 'ol/layer/Tile.js'
 import VectorLayer from 'ol/layer/Vector.js'
-import VectorSource from 'ol/source/Vector.js'
-import Feature from 'ol/Feature.js'
-import Point from 'ol/geom/Point.js'
-import OSM from 'ol/source/OSM.js'
-
+import Map from 'ol/Map.js'
 import { fromLonLat } from 'ol/proj.js'
-import { Circle, Fill, Stroke, Style } from 'ol/style.js'
-
-
+import OSM from 'ol/source/OSM.js'
 import TileWMS from 'ol/source/TileWMS.js'
-
-import GeoJSON from 'ol/format/GeoJSON.js'
+import VectorSource from 'ol/source/Vector.js'
+import { Circle, Fill, Stroke, Style } from 'ol/style.js'
+import View from 'ol/View.js'
+import { onMounted, onBeforeUnmount, ref } from 'vue'
 
 interface UserLocation {
 	id: string
@@ -61,7 +56,7 @@ const nasaWmsLayer = new TileLayer({
 			TRANSPARENT: true,
 		},
 	}),
-    opacity: 0.35,
+	opacity: 0.35,
 })
 
 const colors = [
@@ -109,8 +104,8 @@ onMounted(() => {
 			new TileLayer({
 				source: new OSM(),
 			}),
-            nasaWmsLayer,
-            wfsLayer,
+			nasaWmsLayer,
+			wfsLayer,
 			locationLayer,
             
 		],
@@ -153,9 +148,21 @@ function setLocations(locations: UserLocation[]): void {
 					user.latitude,
 				])
 
+				const [x1, y1] = coordinates
+				const [x2, y2] = userCoordinates
+
+				if (
+					x1 === undefined
+                    || y1 === undefined
+                    || x2 === undefined
+                    || y2 === undefined
+				) {
+					return false
+				}
+
 				const distance = Math.sqrt(
-					Math.pow(coordinates[0] - userCoordinates[0], 2) +
-					Math.pow(coordinates[1] - userCoordinates[1], 2),
+					Math.pow(x1 - x2, 2) +
+                    Math.pow(y1 - y2, 2),
 				)
 
 				return distance <= 20
@@ -187,7 +194,7 @@ function setLocations(locations: UserLocation[]): void {
 				Math.sin(angle) * radius,
 			]
 
-			const color = colors[index % colors.length]
+			const color = colors[index % colors.length] ?? '#2563eb'
 
 			const existingMarker = locationSource
 				.getFeatures()
@@ -229,13 +236,13 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-	<div
-		ref="mapElement"
-		class="map"
-		tabindex="0"
-		role="region"
-		aria-label="Interactive map showing shared user locations"
-	></div>
+  <div
+    ref="mapElement"
+    class="map"
+    tabindex="0"
+    role="region"
+    aria-label="Interactive map showing shared user locations"
+  />
 </template>
 
 <style scoped>

@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "build-only": "vite build",
     "type-check": "vue-tsc --build",
+    "lint": "eslint .",
     "format": "prettier --write --experimental-cli src/"
   },
   "dependencies": {
@@ -17,10 +18,12 @@
     "vue": "^3.5.42"
   },
   "devDependencies": {
+    "@dataport/eslint-config-geodev": "^2.0.0",
     "@tsconfig/node24": "^24.0.5",
     "@types/node": "^24.13.4",
     "@vitejs/plugin-vue": "^6.0.8",
     "@vue/tsconfig": "^0.9.1",
+    "eslint": "^10.16.0",
     "npm-run-all2": "^9.0.3",
     "prettier": "3.9.6",
     "typescript": "~6.0.0",
