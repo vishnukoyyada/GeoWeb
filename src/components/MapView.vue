@@ -1,5 +1,6 @@
 
 <script setup lang="ts">
+
 import { onMounted, onBeforeUnmount, ref } from 'vue'
 
 import Map from 'ol/Map.js'
@@ -14,6 +15,9 @@ import OSM from 'ol/source/OSM.js'
 import { fromLonLat } from 'ol/proj.js'
 import { Circle, Fill, Stroke, Style } from 'ol/style.js'
 
+
+import TileWMS from 'ol/source/TileWMS.js'
+
 interface UserLocation {
 	id: string
 	latitude: number
@@ -26,21 +30,36 @@ const mapElement = ref<HTMLDivElement | null>(null)
 let map: Map | undefined
 const locationSource = new VectorSource()
 
-// Style used for all user markers.
-const markerStyle = new Style({
-	image: new Circle({
-		radius: 8,
-		fill: new Fill({
-			color: '#2563eb',
-		}),
-		stroke: new Stroke({
-			color: '#ffffff',
-			width: 2,
-		}),
-	}),
-})
+const colors = [
+	'#2563eb',
+	'#16a34a',
+	'#dc2626',
+	'#9333ea',
+	'#ea580c',
+	'#0891b2',
+]
 
-// Create the map when the component loads.
+// Create a marker with a small visual offset.
+function getMarkerStyle(
+	color: string,
+	offset: number[],
+): Style {
+	return new Style({
+		image: new Circle({
+			radius: 9,
+			fill: new Fill({
+				color,
+			}),
+			stroke: new Stroke({
+				color: '#ffffff',
+				width: 2,
+			}),
+			displacement: offset,
+		}),
+	})
+}
+
+// Create the map.
 onMounted(() => {
 	if (!mapElement.value) {
 		return
@@ -48,7 +67,6 @@ onMounted(() => {
 
 	const locationLayer = new VectorLayer({
 		source: locationSource,
-		style: markerStyle,
 	})
 
 	map = new Map({
@@ -66,47 +84,99 @@ onMounted(() => {
 	})
 })
 
-// Add users to the map or update their positions.
+// Find users who are close to each other.
 function setLocations(locations: UserLocation[]): void {
+	// Remove markers for users who are no longer active.
+	const activeUserIds = locations.map((location) => location.id)
+
+	for (const marker of locationSource.getFeatures()) {
+		const userId = marker.getId()
+
+		if (
+			typeof userId === 'string'
+			&& !activeUserIds.includes(userId)
+		) {
+			locationSource.removeFeature(marker)
+		}
+	}
+
+	// Group users who are close to each other.
+	const groups: UserLocation[][] = []
+
 	for (const location of locations) {
 		const coordinates = fromLonLat([
 			location.longitude,
 			location.latitude,
 		])
 
-		const existingFeature = locationSource
-			.getFeatures()
-			.find((feature) => feature.getId() === location.id)
+		const nearbyGroup = groups.find((group) => {
+			return group.some((user) => {
+				const userCoordinates = fromLonLat([
+					user.longitude,
+					user.latitude,
+				])
 
-		if (existingFeature) {
-			const geometry = existingFeature.getGeometry()
+				const distance = Math.sqrt(
+					Math.pow(coordinates[0] - userCoordinates[0], 2) +
+					Math.pow(coordinates[1] - userCoordinates[1], 2),
+				)
 
-			if (geometry instanceof Point) {
-				geometry.setCoordinates(coordinates)
-			}
-		} else {
-			const marker = new Feature({
-				geometry: new Point(coordinates),
+				return distance <= 20
 			})
+		})
 
-			marker.setId(location.id)
-			locationSource.addFeature(marker)
+		if (nearbyGroup) {
+			nearbyGroup.push(location)
+		} else {
+			groups.push([location])
 		}
 	}
 
-	// Center the map on your location.
-	const currentUser = locations.find(
-		(location) => location.id === 'user-1',
-	)
+	// Add new markers or update existing markers.
+	for (const group of groups) {
+		group.sort((a, b) => a.id.localeCompare(b.id))
 
-	if (currentUser && map) {
-		map.getView().setCenter(
-			fromLonLat([
-				currentUser.longitude,
-				currentUser.latitude,
-			]),
-		)
-		map.getView().setZoom(16)
+		group.forEach((location, index) => {
+			const coordinates = fromLonLat([
+				location.longitude,
+				location.latitude,
+			])
+
+			const angle = (2 * Math.PI * index) / group.length
+			const radius = group.length > 1 ? 16 : 0
+
+			const offset = [
+				Math.cos(angle) * radius,
+				Math.sin(angle) * radius,
+			]
+
+			const color = colors[index % colors.length]
+
+			const existingMarker = locationSource
+				.getFeatures()
+				.find((feature) => feature.getId() === location.id)
+
+			if (existingMarker) {
+				const geometry = existingMarker.getGeometry()
+
+				if (geometry instanceof Point) {
+					geometry.setCoordinates(coordinates)
+				}
+
+				existingMarker.setStyle(
+					getMarkerStyle(color, offset),
+				)
+			} else {
+				const marker = new Feature({
+					geometry: new Point(coordinates),
+				})
+
+				marker.setId(location.id)
+				marker.setStyle(getMarkerStyle(color, offset))
+
+				locationSource.addFeature(marker)
+			}
+		})
 	}
 }
 
@@ -115,7 +185,7 @@ defineExpose({
 	setLocations,
 })
 
-// Clean up the map when leaving the component.
+// Clean up the map.
 onBeforeUnmount(() => {
 	map?.setTarget(undefined)
 })

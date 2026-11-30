@@ -11,6 +11,9 @@ interface UserLocation {
 }
 
 const mapView = ref<InstanceType<typeof MapView> | null>(null)
+const userId = localStorage.getItem('userId') ?? crypto.randomUUID()
+
+localStorage.setItem('userId', userId)
 
 const sharingLocation = ref(false)
 const locationStatus = ref('Location sharing is stopped.')
@@ -34,6 +37,8 @@ async function fetchLocations(): Promise<void> {
 
 		const locations = await response.json() as UserLocation[]
     console.log('Locations received from backend:', locations)
+    console.log('Number of users:', locations.length)
+    console.log('Users on map:', locations)
 
 		mapView.value?.setLocations(locations)
 	} catch (error) {
@@ -54,7 +59,7 @@ async function sendLocation(
 					'Content-Type': 'application/json',
 				},
 				body: JSON.stringify({
-					id: 'user-1',
+					id: userId,
 					latitude,
 					longitude,
 				}),

@@ -20,6 +20,7 @@ app.use(cors({
 
 app.use(express.json())
 
+// Check whether the backend is running.
 app.get('/api/health', (_request, response) => {
 	response.json({
 		status: 'ok',
@@ -27,6 +28,7 @@ app.get('/api/health', (_request, response) => {
 	})
 })
 
+// Receive and store a user's location.
 app.post('/api/locations', (request, response) => {
 	const { id, latitude, longitude } = request.body as {
 		id?: unknown
@@ -36,6 +38,7 @@ app.post('/api/locations', (request, response) => {
 
 	if (
 		typeof id !== 'string'
+		|| id.trim() === ''
 		|| typeof latitude !== 'number'
 		|| typeof longitude !== 'number'
 		|| !Number.isFinite(latitude)
@@ -66,10 +69,23 @@ app.post('/api/locations', (request, response) => {
 	})
 })
 
+// Return active users and remove inactive users.
 app.get('/api/locations', (_request, response) => {
+	const currentTime = Date.now()
+	const inactiveTime = 30 * 1000
+
+	for (const [id, location] of locations) {
+		const lastUpdate = new Date(location.updatedAt).getTime()
+
+		if (currentTime - lastUpdate > inactiveTime) {
+			locations.delete(id)
+		}
+	}
+
 	response.json(Array.from(locations.values()))
 })
 
+// Start the backend server.
 app.listen(PORT, () => {
 	console.log(`Backend server running at http://localhost:${PORT}`)
 })
