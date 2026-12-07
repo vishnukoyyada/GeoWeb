@@ -1,42 +1,67 @@
-# .
+# GeoWeb – Live Location Map
 
-This template should help get you started developing with Vue 3 in Vite.
+A web-based live location-sharing application that allows users to share and view their real-time locations on an interactive map.
 
-## Recommended IDE Setup
+## Tech Stack
 
-[VS Code](https://code.visualstudio.com/) + [Vue (Official)](https://marketplace.visualstudio.com/items?itemName=Vue.volar) (and disable Vetur).
+- **Frontend:** Vue 3, TypeScript, Vite, OpenLayers
+- **Backend:** Node.js, Express, TypeScript
+- **Map Services:** OpenStreetMap, NASA GIBS WMS, GeoServer WFS
+- **Location Tracking:** Browser Geolocation API
 
-## Recommended Browser Setup
+## Features
 
-- Chromium-based browsers (Chrome, Edge, Brave, etc.):
-  - [Vue.js devtools](https://chromewebstore.google.com/detail/vuejs-devtools/nhdogjmejiglipccpnnnanhbledajbpd)
-  - [Turn on Custom Object Formatter in Chrome DevTools](http://bit.ly/object-formatters)
-- Firefox:
-  - [Vue.js devtools](https://addons.mozilla.org/en-US/firefox/addon/vue-js-devtools/)
-  - [Turn on Custom Object Formatter in Firefox DevTools](https://fxdx.dev/firefox-devtools-custom-object-formatters/)
+- Interactive map with multiple geographic layers.
+- Share your current location using browser geolocation.
+- View other users' shared locations.
+- Automatically refresh location data every 3 seconds.
+- Backend API for storing and retrieving location updates.
+- Automatic cleanup of inactive locations.
 
-## Type Support for `.vue` Imports in TS
+## Getting Started
 
-TypeScript cannot handle type information for `.vue` imports by default, so we replace the `tsc` CLI with `vue-tsc` for type checking. In editors, we need [Volar](https://marketplace.visualstudio.com/items?itemName=Vue.volar) to make the TypeScript language service aware of `.vue` types.
+### 1. Clone the repository
 
-## Customize configuration
-
-See [Vite Configuration Reference](https://vite.dev/config/).
-
-## Project Setup
-
-```sh
-npm install
+```bash
+git clone https://github.com/vishnukoyyada/GeoWeb.git
+cd GeoWeb
 ```
 
-### Compile and Hot-Reload for Development
+### 2. Start the frontend
 
-```sh
+```bash
+npm install
 npm run dev
 ```
 
-### Type-Check, Compile and Minify for Production
+Frontend: `http://localhost:5173`
 
-```sh
-npm run build
+### 3. Start the backend
+
+Open another terminal:
+
+```bash
+cd backend
+npm install
+npm run dev
 ```
+
+Backend: `http://localhost:3001`
+
+## API Endpoints
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/health` | Check server status |
+| POST | `/api/locations` | Submit a location |
+| GET | `/api/locations` | Retrieve shared locations |
+
+## Note
+
+- Location sharing requires browser permission.
+- The backend currently stores locations in memory; data is cleared when the server restarts.
+- For production deployment, configure HTTPS and update the frontend API URL.
+
+## Author
+
+**Vishnu Vardhan Koyyada**
